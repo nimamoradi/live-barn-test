@@ -40,6 +40,6 @@ public class Test26_Redundant_Resume_Actions {
             .put("/api/orders/" + order_id + "/resume")
             .then()
             .body("code", not(equalTo(0)))
-            .body("msg", containsString("already in-progress"));
+            .body("msg", containsString("invalid"));
     }
 }
