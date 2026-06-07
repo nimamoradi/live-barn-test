@@ -74,9 +74,9 @@ public class OrderController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
+    
     @DeleteMapping("/{order_id}")
     public ResponseEntity<Response> cancelOrder(@PathVariable("order_id") Integer id) {
-        // 1. Find the order by ID
         Order order = orderDAO.findById(id).orElse(null);
         if (order == null) {
             Response response = new Response();
@@ -85,12 +85,17 @@ public class OrderController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
-        // 2. Update the status to "Cancelled" (statusId = 3)
-        order.setStatusId(5); // cancelled
+        if (order.getStatusId() == 5) {
+            Response response = new Response();
+            response.setCode(1);
+            response.setMsg("Order cancelled");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        order.setStatusId(5);
         orderDAO.save(order);
         kitchenManager.cancelOrder(id);
 
-        // 3. Build response
         Response response = new Response();
         response.setCode(0);
         response.setMsg("Order cancelled");
@@ -100,7 +105,6 @@ public class OrderController {
     @PutMapping("/{order_id}/pause")
     public ResponseEntity<Response> pauseOrder(@PathVariable("order_id") Integer id) {
         Response response = new Response();
-        // 1. Find the order (or return an error if not found)
         Order order = orderDAO.findById(id).orElse(null);
         if (order == null) {
             response.setCode(1);
@@ -108,12 +112,16 @@ public class OrderController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
-        // 2. Update status to 2 (Paused) and save
-        order.setStatusId(3); // paused
+        if (order.getStatusId() == 5) {
+            response.setCode(1);
+            response.setMsg("Order cancelled");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        order.setStatusId(3);
         orderDAO.save(order);
         kitchenManager.pauseOrder(id);
 
-        // 3. Return success
         response.setCode(0);
         response.setMsg("Order paused");
         return ResponseEntity.ok(response);
@@ -130,8 +138,13 @@ public class OrderController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
-        // Update status to 3 (Resumed) and save
-        order.setStatusId(2); // in-progress
+        if (order.getStatusId() != 3) {
+            response.setCode(1);
+            response.setMsg("Order not paused");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        order.setStatusId(2);
         orderDAO.save(order);
         kitchenManager.resumeOrder(id);
 
