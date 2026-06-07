@@ -1,13 +1,23 @@
 package com.livebarn.sushi.controlers;
 
 import com.livebarn.sushi.data.dao.OrderDAO;
+import com.livebarn.sushi.data.dao.StatusDAO;
 import com.livebarn.sushi.data.dao.SushiDAO;
 import com.livebarn.sushi.data.model.Order;
 import com.livebarn.sushi.data.model.Response;
+import com.livebarn.sushi.data.model.Status;
 import com.livebarn.sushi.data.model.Sushi;
 import com.livebarn.sushi.data.requests.OrderRequest;
 import com.livebarn.sushi.data.response.OrderResponse;
+import com.livebarn.sushi.data.response.OrderStatusItem;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -15,17 +25,19 @@ public class OrderController {
 
     private final OrderDAO orderDAO;
     private final SushiDAO sushiDAO;
+    private final StatusDAO statusDAO;
 
     // Dependency injection via constructor
-    public OrderController(OrderDAO orderDAO, SushiDAO sushiDAO) {
+    public OrderController(OrderDAO orderDAO, SushiDAO sushiDAO, StatusDAO statusDAO) {
         this.orderDAO = orderDAO;
         this.sushiDAO = sushiDAO;
+        this.statusDAO = statusDAO;
     }
 
     @PostMapping
-    public OrderResponse createOrder(@RequestBody OrderRequest request) {
+    public ResponseEntity<OrderResponse> createOrder(@RequestBody OrderRequest request) {
         Order newOrder = new Order();
-        newOrder.setStatusId(1); // Set default status to 1 ("Created")
+        newOrder.setStatusId(1); // created
 
         // 2. Map the sushi_name to a sushiId
         Sushi sushi = sushiDAO.findByName(request.getSushi_name());
@@ -41,69 +53,101 @@ public class OrderController {
         response.setMsg("Order created");
         response.setOrder(savedOrder);
 
-        return response;
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @DeleteMapping("/{order_id}")
-    public Response cancelOrder(@PathVariable("id") Integer id) {
+    public ResponseEntity<Response> cancelOrder(@PathVariable("order_id") Integer id) {
         // 1. Find the order by ID
         Order order = orderDAO.findById(id).orElse(null);
         if (order == null) {
             Response response = new Response();
             response.setCode(1);
             response.setMsg("Order not found");
-            return response;
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
         // 2. Update the status to "Cancelled" (statusId = 3)
-        order.setStatusId(3);
+        order.setStatusId(5); // cancelled
         orderDAO.save(order);
 
         // 3. Build response
         Response response = new Response();
         response.setCode(0);
         response.setMsg("Order cancelled");
-        return response;
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{order_id}/pause")
-    public Response pauseOrder(@PathVariable("order_id") Integer id) {
+    public ResponseEntity<Response> pauseOrder(@PathVariable("order_id") Integer id) {
         Response response = new Response();
         // 1. Find the order (or return an error if not found)
         Order order = orderDAO.findById(id).orElse(null);
         if (order == null) {
             response.setCode(1);
             response.setMsg("Order not found");
-            return response;
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
         // 2. Update status to 2 (Paused) and save
-        order.setStatusId(2);
-        Order savedOrder = orderDAO.save(order);
+        order.setStatusId(3); // paused
+        orderDAO.save(order);
 
         // 3. Return success
         response.setCode(0);
         response.setMsg("Order paused");
-        return response;
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{order_id}/resume")
-    public Response resumeOrder(@PathVariable("order_id") Integer id) {
+    public ResponseEntity<Response> resumeOrder(@PathVariable("order_id") Integer id) {
         Response response = new Response();
 
         Order order = orderDAO.findById(id).orElse(null);
         if (order == null) {
             response.setCode(1);
             response.setMsg("Order not found");
-            return response;
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
         }
 
         // Update status to 3 (Resumed) and save
-        order.setStatusId(3);
-        Order savedOrder = orderDAO.save(order);
+        order.setStatusId(2); // in-progress
+        orderDAO.save(order);
 
         response.setCode(0);
         response.setMsg("Order resumed");
-        return response;
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/status")
+    public ResponseEntity<Map<String, List<OrderStatusItem>>> getOrderStatus() {
+        List<Status> statuses = statusDAO.findAll();
+        List<Order> orders = orderDAO.findAll();
+
+        Map<Integer, String> statusMap = new HashMap<>();
+        Map<String, List<OrderStatusItem>> result = new HashMap<>();
+
+        // Map statuses and create empty lists in the result
+        for (Status status : statuses) {
+            statusMap.put(status.getId(), status.getName());
+            String key = status.getName().equals("finished") ? "completed" : status.getName();
+            result.put(key, new ArrayList<>());
+        }
+
+        // Group the orders
+        for (Order order : orders) {
+            String dbStatusName = statusMap.getOrDefault(order.getStatusId(), "unknown");
+            String key = dbStatusName.equals("finished") ? "completed" : dbStatusName;
+
+            OrderStatusItem item = new OrderStatusItem();
+            item.setOrderId(order.getId());
+            item.setTimeSpent(0); // Hardcoded to zero for now
+
+            if (result.containsKey(key)) {
+                result.get(key).add(item);
+            }
+        }
+
+        return ResponseEntity.ok(result);
     }
 }
