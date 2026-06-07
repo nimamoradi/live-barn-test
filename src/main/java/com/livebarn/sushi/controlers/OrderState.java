@@ -7,6 +7,42 @@ public class OrderState {
     private String status;
 
 
+    private String sushiName;
+    private long createdAtMillis;
+    private long startedAtMillis = 0;
+    private long finishedAtMillis = 0;
+
+    public String getSushiName() {
+        return sushiName;
+    }
+
+    public void setSushiName(String sushiName) {
+        this.sushiName = sushiName;
+    }
+
+    public long getCreatedAtMillis() {
+        return createdAtMillis;
+    }
+
+    public void setCreatedAtMillis(long createdAtMillis) {
+        this.createdAtMillis = createdAtMillis;
+    }
+
+    public long getStartedAtMillis() {
+        return startedAtMillis;
+    }
+
+    public void setStartedAtMillis(long startedAtMillis) {
+        this.startedAtMillis = startedAtMillis;
+    }
+
+    public long getFinishedAtMillis() {
+        return finishedAtMillis;
+    }
+
+    public void setFinishedAtMillis(long finishedAtMillis) {
+        this.finishedAtMillis = finishedAtMillis;
+    }
 
     public int getOrderId() {
         return orderId;
