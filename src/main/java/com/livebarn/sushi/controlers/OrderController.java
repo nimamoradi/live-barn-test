@@ -118,6 +118,12 @@ public class OrderController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
+        if (order.getStatusId() == 4) {
+            response.setCode(1);
+            response.setMsg("Order finished");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
         order.setStatusId(3);
         orderDAO.save(order);
         kitchenManager.pauseOrder(id);

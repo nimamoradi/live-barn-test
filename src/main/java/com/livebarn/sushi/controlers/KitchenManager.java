@@ -83,7 +83,7 @@ public class KitchenManager {
 
     public void pauseOrder(int id) {
         OrderState state = orderTracker.get(id);
-        if (state != null) {
+        if (state != null && !state.getStatus().equals("finished")) {
             state.setStatus("paused");
             activeChefs.remove(id); // Frees up the chef!
             pendingQueue.remove(state);
@@ -122,13 +122,18 @@ public class KitchenManager {
             // Update time_spent in DB
             OrderProgress progress = orderProgressDAO.findById(order.getOrderId()).orElse(null);
             if (progress != null) {
-                progress.setTimeSpent(order.getTimeSpent());
+                if (order.getTimeSpent() >= order.getTimeToMake()) {
+                    progress.setTimeSpent(order.getTimeToMake());
+                } else {
+                    progress.setTimeSpent(order.getTimeSpent());
+                }
                 orderProgressDAO.save(progress);
             }
 
             // Check if finished
             if (order.getTimeSpent() >= order.getTimeToMake()) {
                 order.setStatus("finished");
+                order.setTimeSpent(order.getTimeToMake());
                 order.setFinishedAtMillis(System.currentTimeMillis()); // Analytics: Record finish time
                 activeChefs.remove(order.getOrderId());
 
