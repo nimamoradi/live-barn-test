@@ -43,7 +43,15 @@ public class OrderController {
 
         // 1. Map the sushi_name to a sushiId
         Sushi sushi = sushiDAO.findByName(request.getSushi_name());
-        int sushiId = (sushi != null && sushi.getId() != null) ? sushi.getId() : 99;
+        int sushiId = (sushi != null && sushi.getId() != null) ? sushi.getId() : -1;
+        
+        if (sushiId == -1) {
+            OrderResponse response = new OrderResponse();
+            response.setCode(1);
+            response.setMsg("Order does not exist");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
         int timeToMake = (sushi != null) ? sushi.getTimeToMake() : 0;
         newOrder.setSushiId(sushiId);
 
@@ -162,5 +170,11 @@ public class OrderController {
         }
 
         return ResponseEntity.ok(result);
+    }
+
+
+    @GetMapping("/analytics")
+    public ResponseEntity<Map<String, Object>> getAnalytics() {
+        return ResponseEntity.ok(kitchenManager.getAnalytics());
     }
 }
