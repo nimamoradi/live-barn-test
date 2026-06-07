@@ -1,12 +1,10 @@
 package com.livebarn.sushi.controlers;
 
 import com.livebarn.sushi.data.dao.OrderDAO;
+import com.livebarn.sushi.data.dao.OrderProgressDAO;
 import com.livebarn.sushi.data.dao.StatusDAO;
 import com.livebarn.sushi.data.dao.SushiDAO;
-import com.livebarn.sushi.data.model.Order;
-import com.livebarn.sushi.data.model.Response;
-import com.livebarn.sushi.data.model.Status;
-import com.livebarn.sushi.data.model.Sushi;
+import com.livebarn.sushi.data.model.*;
 import com.livebarn.sushi.data.requests.OrderRequest;
 import com.livebarn.sushi.data.response.OrderResponse;
 import com.livebarn.sushi.data.response.OrderStatusItem;
@@ -26,12 +24,16 @@ public class OrderController {
     private final OrderDAO orderDAO;
     private final SushiDAO sushiDAO;
     private final StatusDAO statusDAO;
+    private final OrderProgressDAO orderProgressDAO;
+    private final KitchenManager kitchenManager;
 
     // Dependency injection via constructor
-    public OrderController(OrderDAO orderDAO, SushiDAO sushiDAO, StatusDAO statusDAO) {
+    public OrderController(OrderDAO orderDAO, SushiDAO sushiDAO, StatusDAO statusDAO, OrderProgressDAO orderProgressDAO, KitchenManager kitchenManager) {
         this.orderDAO = orderDAO;
         this.sushiDAO = sushiDAO;
         this.statusDAO = statusDAO;
+        this.orderProgressDAO = orderProgressDAO;
+        this.kitchenManager = kitchenManager;
     }
 
     @PostMapping
@@ -39,15 +41,24 @@ public class OrderController {
         Order newOrder = new Order();
         newOrder.setStatusId(1); // created
 
-        // 2. Map the sushi_name to a sushiId
+        // 1. Map the sushi_name to a sushiId
         Sushi sushi = sushiDAO.findByName(request.getSushi_name());
         int sushiId = (sushi != null && sushi.getId() != null) ? sushi.getId() : 99;
+        int timeToMake = (sushi != null) ? sushi.getTimeToMake() : 0;
         newOrder.setSushiId(sushiId);
 
-        // 3. Save to database
+        // 2. Save to database
         Order savedOrder = orderDAO.save(newOrder);
 
-        // 4. Build exact response format
+        // 3. Initialize the time tracking table to 0 seconds
+        OrderProgress progress = new OrderProgress(savedOrder.getId(), 0);
+        orderProgressDAO.save(progress);
+
+        // 4. Pass it to the Tick System (Memory)
+        // This is instant and won't block the REST response
+        kitchenManager.submitOrder(savedOrder.getId(), timeToMake);
+
+        // 5. Build exact response format
         OrderResponse response = new OrderResponse();
         response.setCode(0);
         response.setMsg("Order created");
@@ -55,7 +66,6 @@ public class OrderController {
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
-
     @DeleteMapping("/{order_id}")
     public ResponseEntity<Response> cancelOrder(@PathVariable("order_id") Integer id) {
         // 1. Find the order by ID
@@ -70,6 +80,7 @@ public class OrderController {
         // 2. Update the status to "Cancelled" (statusId = 3)
         order.setStatusId(5); // cancelled
         orderDAO.save(order);
+        kitchenManager.cancelOrder(id);
 
         // 3. Build response
         Response response = new Response();
@@ -92,6 +103,7 @@ public class OrderController {
         // 2. Update status to 2 (Paused) and save
         order.setStatusId(3); // paused
         orderDAO.save(order);
+        kitchenManager.pauseOrder(id);
 
         // 3. Return success
         response.setCode(0);
@@ -113,6 +125,7 @@ public class OrderController {
         // Update status to 3 (Resumed) and save
         order.setStatusId(2); // in-progress
         orderDAO.save(order);
+        kitchenManager.resumeOrder(id);
 
         response.setCode(0);
         response.setMsg("Order resumed");
@@ -141,7 +154,7 @@ public class OrderController {
 
             OrderStatusItem item = new OrderStatusItem();
             item.setOrderId(order.getId());
-            item.setTimeSpent(0); // Hardcoded to zero for now
+            item.setTimeSpent(kitchenManager.getTimeSpent(order.getId())); // Hardcoded to zero for now
 
             if (result.containsKey(key)) {
                 result.get(key).add(item);

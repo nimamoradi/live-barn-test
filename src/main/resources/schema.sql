@@ -18,3 +18,10 @@ CREATE TABLE status (
     id INT AUTO_INCREMENT PRIMARY KEY,
 name VARCHAR(30) NOT NULL
 );
+
+DROP TABLE IF EXISTS order_progress;
+CREATE TABLE order_progress (
+    order_id INT PRIMARY KEY,
+    time_spent INT DEFAULT 0,
+    FOREIGN KEY (order_id) REFERENCES sushi_order(id) ON DELETE CASCADE
+);
