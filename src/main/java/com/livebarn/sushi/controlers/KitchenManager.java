@@ -73,7 +73,7 @@ public class KitchenManager {
 
     public void cancelOrder(int id) {
         OrderState state = orderTracker.get(id);
-        if (state != null) {
+        if (state != null && !state.getStatus().equals("finished")) {
             state.setStatus("cancelled");
             activeChefs.remove(id);
             pendingQueue.remove(state);

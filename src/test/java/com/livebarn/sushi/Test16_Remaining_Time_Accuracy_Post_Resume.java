@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 public class Test16_Remaining_Time_Accuracy_Post_Resume {
 
@@ -29,7 +30,7 @@ public class Test16_Remaining_Time_Accuracy_Post_Resume {
             .extract()
             .path("order.id");
 
-        Thread.sleep(10000);
+        TimeUnit.SECONDS.sleep(10);
 
         given()
             .when()
@@ -44,7 +45,7 @@ public class Test16_Remaining_Time_Accuracy_Post_Resume {
             .then()
             .statusCode(200);
 
-        Thread.sleep(15000);
+        TimeUnit.SECONDS.sleep(15);
 
         List<Map<String, Object>> inProgress = given()
             .when()
@@ -65,7 +66,7 @@ public class Test16_Remaining_Time_Accuracy_Post_Resume {
         assertTrue(timeSpent1 != null, "Order should be in-progress");
         assertTrue(timeSpent1 >= 23 && timeSpent1 <= 27, "Expected timeSpent to be around 25, but was " + timeSpent1);
 
-        Thread.sleep(16000);
+        TimeUnit.SECONDS.sleep(17);
 
         List<Map<String, Object>> completed = given()
             .when()

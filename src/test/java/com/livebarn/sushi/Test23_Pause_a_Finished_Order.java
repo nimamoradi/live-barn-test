@@ -3,6 +3,9 @@ package com.livebarn.sushi;
 import org.junit.jupiter.api.Test;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
+
+import java.util.concurrent.TimeUnit;
+
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
 
@@ -22,7 +25,7 @@ public class Test23_Pause_a_Finished_Order {
             .extract()
             .path("order.id");
 
-        Thread.sleep(32000);
+        TimeUnit.SECONDS.sleep(33);
 
         given()
             .when()

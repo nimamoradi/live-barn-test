@@ -88,7 +88,14 @@ public class OrderController {
         if (order.getStatusId() == 5) {
             Response response = new Response();
             response.setCode(1);
-            response.setMsg("Order cancelled");
+            response.setMsg("Order already cancelled");
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+        }
+
+        if (order.getStatusId() == 4) {
+            Response response = new Response();
+            response.setCode(1);
+            response.setMsg("Order finished");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
