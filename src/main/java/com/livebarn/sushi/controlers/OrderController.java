@@ -140,7 +140,7 @@ public class OrderController {
 
         if (order.getStatusId() != 3) {
             response.setCode(1);
-            response.setMsg("Order not paused");
+            response.setMsg("Order not paused: invalid state");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
         }
 
